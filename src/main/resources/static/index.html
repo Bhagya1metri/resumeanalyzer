@@ -1,0 +1,217 @@
+<!doctype html>
+<html>
+  <head>
+    <title>🚀 Smart Resume Analyzer PRODUCT</title>
+
+    <style>
+      body {
+        margin: 0;
+        font-family: Segoe UI;
+        background: linear-gradient(135deg, #141e30, #243b55);
+        color: white;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .card {
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(15px);
+        padding: 30px;
+        border-radius: 15px;
+        width: 550px;
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.4);
+        text-align: center;
+      }
+
+      input {
+        padding: 8px;
+        border-radius: 6px;
+        border: none;
+        margin: 6px;
+      }
+
+      button {
+        background: linear-gradient(45deg, #00c6ff, #0072ff);
+        border: none;
+        padding: 10px 18px;
+        color: white;
+        border-radius: 8px;
+        cursor: pointer;
+        margin-top: 10px;
+      }
+
+      .progress {
+        width: 100%;
+        background: #333;
+        border-radius: 20px;
+        margin-top: 15px;
+        overflow: hidden;
+      }
+
+      .bar {
+        height: 22px;
+        width: 0%;
+        text-align: center;
+        line-height: 22px;
+        color: black;
+        font-weight: bold;
+        transition: 1s;
+      }
+
+      .skill {
+        background: #0072ff;
+        padding: 6px 12px;
+        border-radius: 20px;
+        margin: 5px;
+        display: inline-block;
+      }
+
+      .history {
+        background: #ffffff15;
+        padding: 10px;
+        margin-top: 15px;
+        border-radius: 10px;
+        max-height: 140px;
+        overflow: auto;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="card" id="app"></div>
+
+    <script>
+      /* =========================
+   LOGIN + DASHBOARD PRODUCT UI
+========================= */
+
+      function showLogin() {
+        document.getElementById("app").innerHTML = `
+
+<h2>🔐 Smart Resume Analyzer</h2>
+
+<input id="username" placeholder="Enter Username"/><br>
+<input id="password" type="password" placeholder="Enter Password"/><br>
+
+<button onclick="login()">Login</button>
+`;
+      }
+
+      function login() {
+        let user = document.getElementById("username").value;
+
+        if (user.length < 1) {
+          alert("Enter username");
+          return;
+        }
+
+        localStorage.setItem("user", user);
+        showDashboard();
+      }
+
+      function logout() {
+        localStorage.removeItem("user");
+        showLogin();
+      }
+
+      function showDashboard() {
+        document.getElementById("app").innerHTML = `
+
+<h2>🚀 Welcome, ${localStorage.getItem("user")}</h2>
+
+<input type="file" id="fileInput"/><br>
+<button onclick="analyze()">Analyze Resume</button>
+<button onclick="logout()">Logout</button>
+
+<h3 id="scoreText"></h3>
+
+<div class="progress">
+<div class="bar" id="scoreBar"></div>
+</div>
+
+<h4>Matched Skills</h4>
+<div id="skills"></div>
+
+<h4>📊 Resume History</h4>
+<div class="history" id="history"></div>
+`;
+
+        renderHistory();
+      }
+
+      function updateHistory(score) {
+        let history = JSON.parse(localStorage.getItem("resumeHistory")) || [];
+        history.unshift(score);
+        localStorage.setItem("resumeHistory", JSON.stringify(history));
+        renderHistory();
+      }
+
+      function renderHistory() {
+        let history = JSON.parse(localStorage.getItem("resumeHistory")) || [];
+        let html = "";
+
+        history.forEach((s, i) => {
+          html += "<div>Resume " + (i + 1) + " : " + s + "</div>";
+        });
+
+        let box = document.getElementById("history");
+        if (box) box.innerHTML = html;
+      }
+
+      async function analyze() {
+        const fileInput = document.getElementById("fileInput");
+
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+
+        const response = await fetch("/analyze", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await response.json();
+
+        document.getElementById("skills").innerHTML = "";
+
+        if (data.ATS_Score) {
+          let score = parseInt(data.ATS_Score);
+          let bar = document.getElementById("scoreBar");
+
+          bar.style.width = score + "%";
+          bar.innerHTML = data.ATS_Score;
+
+          if (score >= 70) {
+            bar.style.background = "#00ff87";
+          } else if (score >= 40) {
+            bar.style.background = "orange";
+          } else {
+            bar.style.background = "red";
+          }
+
+          document.getElementById("scoreText").innerHTML =
+            "ATS Score : " + data.ATS_Score;
+
+          updateHistory(data.ATS_Score);
+        }
+
+        if (data.Matched_Skills) {
+          data.Matched_Skills.forEach((skill) => {
+            document.getElementById("skills").innerHTML +=
+              "<span class='skill'>" + skill + "</span>";
+          });
+        }
+      }
+
+      /* =========================
+   AUTO LOAD
+========================= */
+
+      if (localStorage.getItem("user")) {
+        showDashboard();
+      } else {
+        showLogin();
+      }
+    </script>
+  </body>
+</html>
